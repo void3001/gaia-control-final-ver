@@ -127,9 +127,6 @@ const Marketplace = () => {
                 });
             }
 
-            // Background sync with backend as backup (non-blocking)
-            checkAuth().catch(err => console.warn('Background sync failed:', err));
-
             // Trigger Effects
             playScanSound();
             setXpTrigger(prev => prev + 1);
@@ -167,12 +164,18 @@ const Marketplace = () => {
         try {
             playSimpleClick();
             await api.delete(`/xp/history/${itemId}`);
-            await checkAuth(); // Sync UI
+            // Immediately remove from local state without server roundtrip
+            if (user && user.scannedItems) {
+                updateUser({
+                    ...user,
+                    scannedItems: user.scannedItems.filter(i => i._id !== itemId)
+                });
+            }
         } catch (error) {
             console.error('Error deleting item:', error);
             alert('Failed to remove item');
         }
-    }, [playSimpleClick, checkAuth]);
+    }, [playSimpleClick, user, updateUser]);
 
     const handleList = useCallback(async (item) => {
         playSimpleClick();
@@ -203,10 +206,7 @@ const Marketplace = () => {
                 updateUser({ ...user, scannedItems: updatedScannedItems });
             }
 
-            // 4. Background sync as backup (non-blocking)
-            checkAuth().catch(err => console.warn('Background sync failed:', err));
-
-            // 5. Also refresh global listings to see your new item there
+            // 4. Also refresh global listings to see your new item there
             await fetchListings();
 
             // Reset scan state
@@ -280,9 +280,6 @@ const Marketplace = () => {
 
             // Refresh listings from backend to ensure sold items are gone
             await fetchListings();
-
-            // Sync user state with backend
-            await checkAuth();
 
         } catch (error) {
             console.error('Purchase error:', error);
