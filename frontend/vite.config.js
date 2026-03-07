@@ -18,5 +18,18 @@ export default defineConfig({
         ws: true
       }
     }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'motion-vendor': ['framer-motion'],
+          'chart-vendor': ['recharts'],
+          'map-vendor': ['leaflet', 'react-leaflet'],
+          'ui-vendor': ['lucide-react', 'socket.io-client'],
+        }
+      }
+    }
   }
 })

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, Image as ImageIcon, Leaf, DollarSign, TrendingUp, ExternalLink, ArrowLeft, Loader, MessageCircle, LogOut, Trash2, ShoppingBag, TreePine } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Upload, Image as ImageIcon, Leaf, DollarSign, TrendingUp, ExternalLink, ArrowLeft, Loader, MessageCircle, Trash2, ShoppingBag, TreePine } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useXP } from '../contexts/XPContext';
 import { useAuth } from '../contexts/AuthContext';
 import LevelUpModal from '../components/LevelUpModal';
@@ -9,8 +9,7 @@ import XPFloatingIndicator from '../components/XPFloatingIndicator';
 import { useSound } from '../contexts/SoundContext';
 import EcoGlobalGallery from '../components/EcoGlobalGallery';
 import ChatDrawer from '../components/ChatDrawer';
-import api from '../utils/api';
-import { useEffect } from 'react';
+import api, { API_BASE_URL } from '../utils/api';
 
 const Marketplace = () => {
     const navigate = useNavigate();
@@ -33,11 +32,7 @@ const Marketplace = () => {
     const [selectedProduct, setSelectedProduct] = useState(null);
 
     // Fetch listings on mount
-    useEffect(() => {
-        fetchListings();
-    }, []);
-
-    const fetchListings = async () => {
+    const fetchListings = useCallback(async () => {
         try {
             const { data } = await api.get('/listings');
             setListings(data);
@@ -46,16 +41,20 @@ const Marketplace = () => {
         } finally {
             setLoadingListings(false);
         }
-    };
+    }, []);
 
-    const handleChatClick = (product) => {
+    useEffect(() => {
+        fetchListings();
+    }, [fetchListings]);
+
+    const handleChatClick = useCallback((product) => {
         if (!user) {
             alert('Please login to chat');
             return;
         }
         setSelectedProduct(product);
         setIsChatOpen(true);
-    };
+    }, [user]);
 
     const handleFileSelect = (e) => {
         const file = e.target.files[0];
@@ -162,7 +161,7 @@ const Marketplace = () => {
         setAnalysis(null);
     };
 
-    const handleRemoveFromInventory = async (itemId) => {
+    const handleRemoveFromInventory = useCallback(async (itemId) => {
         if (!window.confirm('Are you sure you want to remove this item from your inventory?')) return;
 
         try {
@@ -173,9 +172,9 @@ const Marketplace = () => {
             console.error('Error deleting item:', error);
             alert('Failed to remove item');
         }
-    };
+    }, [playSimpleClick, checkAuth]);
 
-    const handleList = async (item) => {
+    const handleList = useCallback(async (item) => {
         playSimpleClick();
         if (item.isListed) return;
 
@@ -218,7 +217,7 @@ const Marketplace = () => {
         } catch (error) {
             console.error('Error listing item:', error);
 
-            // SELF-HEALING: If backend says it's already listed, 
+            // SELF-HEALING: If backend says it's already listed,
             // but UI thought it wasn't, we need to sync.
             if (error.response?.status === 400 && error.response?.data?.message?.includes('already listed')) {
                 await checkAuth(); // Resync user state
@@ -231,9 +230,9 @@ const Marketplace = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [user, playSimpleClick, playXPGain, updateChallengeProgress, updateUser, checkAuth, fetchListings]);
 
-    const handleBuy = async (listing) => {
+    const handleBuy = useCallback(async (listing) => {
         if (!user) {
             alert('Please login to buy items');
             navigate('/');
@@ -294,9 +293,9 @@ const Marketplace = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [user, navigate, playSuccess, playXPGain, playError, updateUser, checkAuth, fetchListings]);
 
-    const handleRemoveListing = async (listingOrItem) => {
+    const handleRemoveListing = useCallback(async (listingOrItem) => {
         // Support both listing object or scanned item object
         const scanId = listingOrItem.originalScanId || listingOrItem._id;
 
@@ -320,7 +319,7 @@ const Marketplace = () => {
             console.error('Error removing listing:', error);
             alert('Failed to remove listing');
         }
-    };
+    }, [user, updateUser]);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-eco-light via-white to-eco-100 relative overflow-hidden">
@@ -622,7 +621,7 @@ const Marketplace = () => {
                                     transition={{ delay: 0.5 }}
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
-                                    onClick={() => window.location.reload()}
+                                    onClick={reset}
                                     className="w-full py-4 bg-white border-2 border-dashed border-gray-300 rounded-xl text-gray-500 font-medium hover:border-eco-500 hover:text-eco-600 transition-colors flex items-center justify-center gap-2"
                                 >
                                     <Upload className="w-5 h-5" />
@@ -683,9 +682,10 @@ const Marketplace = () => {
                                 >
                                     <div className="relative h-40 overflow-hidden">
                                         <img
-                                            src={item.image?.startsWith('http') ? item.image : `http://localhost:5000${item.image}`}
+                                            src={item.image?.startsWith('http') ? item.image : `${API_BASE_URL}${item.image}`}
                                             alt={item.itemName}
                                             className="w-full h-full object-cover"
+                                            loading="lazy"
                                             onError={(e) => {
                                                 e.target.onerror = null;
                                                 e.target.src = 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&q=80&w=400';
@@ -765,9 +765,10 @@ const Marketplace = () => {
                                     <div className="w-full h-32 bg-gray-100 rounded-xl mb-4 flex items-center justify-center overflow-hidden">
                                         {item.image ? (
                                             <img
-                                                src={`http://localhost:5000${item.image}`}
+                                                src={`${API_BASE_URL}${item.image}`}
                                                 alt={item.itemName}
                                                 className="w-full h-full object-cover"
+                                                loading="lazy"
                                                 onError={(e) => {
                                                     e.target.onerror = null;
                                                     e.target.src = 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&q=80&w=200';

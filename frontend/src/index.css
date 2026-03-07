@@ -27,18 +27,10 @@
         @apply bg-black/80 backdrop-blur-lg border border-white/10 text-white;
     }
 
+    /* Shimmer animation — used by .animate-shimmer, .animate-shimmer-fast, and .level-badge */
     @keyframes shimmer {
-        0% {
-            transform: translateX(-150%);
-        }
-
-        50% {
-            transform: translateX(150%);
-        }
-
-        100% {
-            transform: translateX(150%);
-        }
+        0% { transform: translateX(-150%); }
+        100% { transform: translateX(150%); }
     }
 
     .animate-shimmer {
@@ -84,12 +76,6 @@
         @apply absolute top-0 -left-full w-full h-full;
         background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
         animation: shimmer 2s infinite;
-    }
-
-    @keyframes shimmer {
-        100% {
-            left: 100%;
-        }
     }
 
     /* XP progress bar */
