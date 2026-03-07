@@ -47,14 +47,15 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
 
 // Session configuration
+const isProduction = process.env.NODE_ENV === 'production';
 app.use(session({
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: false, // Set to true only in production with HTTPS
+        secure: isProduction,           // true in production (HTTPS required)
         httpOnly: true,
-        sameSite: 'lax', // Important for cross-origin requests
+        sameSite: isProduction ? 'none' : 'lax', // 'none' needed for cross-domain cookies
         maxAge: 1000 * 60 * 60 * 24 * 7 // 7 days
     }
 }));
